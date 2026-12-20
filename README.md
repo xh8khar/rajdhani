@@ -115,6 +115,12 @@ Any room number that appears in a booking is always displayed even if not listed
 
 Every check-in, edit, or check-out commits the updated `data/bookings.json` to your data repository. Nothing is ever deleted — you can inspect the full commit history in GitHub at any time.
 
+### Troubleshooting
+
+- **`EROFS: read-only file system, mkdir '/var/task/data'`** — the Vercel deployment has no GitHub env vars, so it fell back to local-file storage (which is read-only on Vercel). Add `GITHUB_TOKEN` and `GITHUB_REPO` in **Vercel → Project → Settings → Environment Variables** (for Production, Preview and Development), then **redeploy** (env changes only apply to new deployments).
+- **`GitHub read failed (401/403)`** — the token is invalid or lacks **Contents: Read and write** on the data repository.
+- **`GitHub read failed (404)`** — `GITHUB_REPO` is wrong, or the branch in `GITHUB_BRANCH` does not exist. The data file itself does not need to exist beforehand; it is created on the first save.
+
 ## Scripts
 
 ```bash

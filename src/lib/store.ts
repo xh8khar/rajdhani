@@ -10,6 +10,14 @@ const DATA_PATH = process.env.DATA_PATH || "data/bookings.json";
 const LOCAL_PATH = path.join(process.cwd(), "data", "bookings.json");
 
 const useGithub = Boolean(GITHUB_TOKEN && GITHUB_REPO);
+const isVercel = Boolean(process.env.VERCEL);
+
+const STORAGE_CONFIG_ERROR =
+  "Storage is not configured. Add GITHUB_TOKEN and GITHUB_REPO (and optionally GITHUB_BRANCH, DATA_PATH) in your Vercel project's Environment Variables, then redeploy.";
+
+function assertLocalAllowed(): void {
+  if (isVercel) throw new Error(STORAGE_CONFIG_ERROR);
+}
 
 const emptyData = (): DataFile => ({ bookings: [] });
 
@@ -89,7 +97,9 @@ async function readLocal(): Promise<DataFile> {
 }
 
 export async function readData(): Promise<DataFile> {
-  return useGithub ? (await readGithub()).data : readLocal();
+  if (useGithub) return (await readGithub()).data;
+  assertLocalAllowed();
+  return readLocal();
 }
 
 export function storageMode(): "github" | "local" {
@@ -117,6 +127,7 @@ export async function updateData(
   message: string,
 ): Promise<DataFile> {
   if (!useGithub) {
+    assertLocalAllowed();
     const current = await readLocal();
     const next = mutator(current);
     if (next !== current) await writeLocal(next);
