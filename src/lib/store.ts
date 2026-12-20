@@ -2,21 +2,68 @@ import { mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import type { DataFile } from "./types";
 
-const GITHUB_TOKEN = process.env.GITHUB_TOKEN;
-const GITHUB_REPO = process.env.GITHUB_REPO;
-const GITHUB_BRANCH = process.env.GITHUB_BRANCH || "main";
-const DATA_PATH = process.env.DATA_PATH || "data/bookings.json";
+function normalizeRepo(value: string | undefined): string | undefined {
+  if (!value) return undefined;
+  const cleaned = value
+    .trim()
+    .replace(/^https?:\/\/github\.com\//i, "")
+    .replace(/\.git$/i, "")
+    .replace(/^\/+|\/+$/g, "");
+  return cleaned || undefined;
+}
+
+const GITHUB_TOKEN = process.env.GITHUB_TOKEN?.trim() || undefined;
+
+const VERCEL_REPO =
+  process.env.VERCEL_GIT_REPO_OWNER && process.env.VERCEL_GIT_REPO_SLUG
+    ? `${process.env.VERCEL_GIT_REPO_OWNER}/${process.env.VERCEL_GIT_REPO_SLUG}`
+    : undefined;
+
+const GITHUB_REPO =
+  normalizeRepo(process.env.GITHUB_REPO) || normalizeRepo(VERCEL_REPO);
+
+const GITHUB_BRANCH = (process.env.GITHUB_BRANCH || "main").trim() || "main";
+const DATA_PATH =
+  (process.env.DATA_PATH || "data/bookings.json").trim() || "data/bookings.json";
 
 const LOCAL_PATH = path.join(process.cwd(), "data", "bookings.json");
 
 const useGithub = Boolean(GITHUB_TOKEN && GITHUB_REPO);
 const isVercel = Boolean(process.env.VERCEL);
 
-const STORAGE_CONFIG_ERROR =
-  "Storage is not configured. Add GITHUB_TOKEN and GITHUB_REPO (and optionally GITHUB_BRANCH, DATA_PATH) in your Vercel project's Environment Variables, then redeploy.";
+function missingEnv(): string[] {
+  const missing: string[] = [];
+  if (!GITHUB_TOKEN) missing.push("GITHUB_TOKEN");
+  if (!GITHUB_REPO) missing.push("GITHUB_REPO");
+  return missing;
+}
+
+function configError(): string {
+  const missing = missingEnv();
+  const detail = missing.length > 0 ? ` Missing: ${missing.join(", ")}.` : "";
+  return `Storage is not configured.${detail} Add GITHUB_TOKEN and GITHUB_REPO (and optionally GITHUB_BRANCH, DATA_PATH) in your Vercel project's Environment Variables (Production), then redeploy.`;
+}
 
 function assertLocalAllowed(): void {
-  if (isVercel) throw new Error(STORAGE_CONFIG_ERROR);
+  if (isVercel) throw new Error(configError());
+}
+
+export function storageInfo() {
+  return {
+    storage: storageMode(),
+    hasToken: Boolean(GITHUB_TOKEN),
+    hasRepo: Boolean(GITHUB_REPO),
+    repo: GITHUB_REPO ?? null,
+    repoSource: process.env.GITHUB_REPO
+      ? "env"
+      : VERCEL_REPO
+        ? "vercel-auto"
+        : null,
+    branch: GITHUB_BRANCH,
+    dataPath: DATA_PATH,
+    onVercel: isVercel,
+    missing: missingEnv(),
+  };
 }
 
 const emptyData = (): DataFile => ({ bookings: [] });

@@ -94,6 +94,11 @@ GITHUB_BRANCH=main
 DATA_PATH=data/bookings.json
 ```
 
+- **`GITHUB_TOKEN`** — required. Fine-grained PAT with **Contents: Read and write** on the data repository.
+- **`GITHUB_REPO`** — `owner/repo` of the data repository. On Vercel this can be omitted: the app auto-detects the repository it was deployed from (`VERCEL_GIT_REPO_OWNER` / `VERCEL_GIT_REPO_SLUG`) and stores `data/bookings.json` there. A separate data repository is still recommended so that saves do not trigger new Vercel deployments.
+- **`GITHUB_BRANCH`** — branch to read/write (default `main`).
+- **`DATA_PATH`** — path of the JSON file in that repository (default `data/bookings.json`).
+
 Optional:
 
 ```env
