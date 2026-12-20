@@ -2,6 +2,17 @@ import { mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import type { DataFile } from "./types";
 
+interface StoreConfig {
+  token?: string;
+  repo?: string;
+  branch: string;
+  dataPath: string;
+  isVercel: boolean;
+  useGithub: boolean;
+  repoSource: "env" | "vercel-auto" | null;
+  missing: string[];
+}
+
 function normalizeRepo(value: string | undefined): string | undefined {
   if (!value) return undefined;
   const cleaned = value
@@ -12,57 +23,72 @@ function normalizeRepo(value: string | undefined): string | undefined {
   return cleaned || undefined;
 }
 
-const GITHUB_TOKEN = process.env.GITHUB_TOKEN?.trim() || undefined;
+/**
+ * Reads the environment on every call (never cached at module load) so that
+ * runtime environment variables are always honoured.
+ */
+export function getConfig(): StoreConfig {
+  const token = process.env.GITHUB_TOKEN?.trim() || undefined;
+  const envRepo = normalizeRepo(process.env.GITHUB_REPO);
 
-const VERCEL_REPO =
-  process.env.VERCEL_GIT_REPO_OWNER && process.env.VERCEL_GIT_REPO_SLUG
-    ? `${process.env.VERCEL_GIT_REPO_OWNER}/${process.env.VERCEL_GIT_REPO_SLUG}`
-    : undefined;
+  const vercelOwner = process.env.VERCEL_GIT_REPO_OWNER;
+  const vercelSlug = process.env.VERCEL_GIT_REPO_SLUG;
+  const vercelRepo =
+    vercelOwner && vercelSlug
+      ? normalizeRepo(`${vercelOwner}/${vercelSlug}`)
+      : undefined;
 
-const GITHUB_REPO =
-  normalizeRepo(process.env.GITHUB_REPO) || normalizeRepo(VERCEL_REPO);
+  const repo = envRepo || vercelRepo;
+  const branch = (process.env.GITHUB_BRANCH || "main").trim() || "main";
+  const dataPath =
+    (process.env.DATA_PATH || "data/bookings.json").trim() || "data/bookings.json";
+  const isVercel = Boolean(process.env.VERCEL);
 
-const GITHUB_BRANCH = (process.env.GITHUB_BRANCH || "main").trim() || "main";
-const DATA_PATH =
-  (process.env.DATA_PATH || "data/bookings.json").trim() || "data/bookings.json";
-
-const LOCAL_PATH = path.join(process.cwd(), "data", "bookings.json");
-
-const useGithub = Boolean(GITHUB_TOKEN && GITHUB_REPO);
-const isVercel = Boolean(process.env.VERCEL);
-
-function missingEnv(): string[] {
   const missing: string[] = [];
-  if (!GITHUB_TOKEN) missing.push("GITHUB_TOKEN");
-  if (!GITHUB_REPO) missing.push("GITHUB_REPO");
-  return missing;
+  if (!token) missing.push("GITHUB_TOKEN");
+  if (!repo) missing.push("GITHUB_REPO");
+
+  return {
+    token,
+    repo,
+    branch,
+    dataPath,
+    isVercel,
+    useGithub: Boolean(token && repo),
+    repoSource: envRepo ? "env" : vercelRepo ? "vercel-auto" : null,
+    missing,
+  };
 }
 
-function configError(): string {
-  const missing = missingEnv();
-  const detail = missing.length > 0 ? ` Missing: ${missing.join(", ")}.` : "";
+function configError(config: StoreConfig): string {
+  const detail = config.missing.length > 0 ? ` Missing: ${config.missing.join(", ")}.` : "";
   return `Storage is not configured.${detail} Add GITHUB_TOKEN and GITHUB_REPO (and optionally GITHUB_BRANCH, DATA_PATH) in your Vercel project's Environment Variables (Production), then redeploy.`;
 }
 
-function assertLocalAllowed(): void {
-  if (isVercel) throw new Error(configError());
+const localPath = () => path.join(process.cwd(), "data", "bookings.json");
+
+export function storageMode(): "github" | "local" {
+  return getConfig().useGithub ? "github" : "local";
 }
 
 export function storageInfo() {
+  const config = getConfig();
+  const matchingEnvKeys = Object.keys(process.env)
+    .filter((key) => /github|token|repo/i.test(key))
+    .sort();
+
   return {
-    storage: storageMode(),
-    hasToken: Boolean(GITHUB_TOKEN),
-    hasRepo: Boolean(GITHUB_REPO),
-    repo: GITHUB_REPO ?? null,
-    repoSource: process.env.GITHUB_REPO
-      ? "env"
-      : VERCEL_REPO
-        ? "vercel-auto"
-        : null,
-    branch: GITHUB_BRANCH,
-    dataPath: DATA_PATH,
-    onVercel: isVercel,
-    missing: missingEnv(),
+    storage: config.useGithub ? "github" : "local",
+    hasToken: Boolean(config.token),
+    hasRepo: Boolean(config.repo),
+    repo: config.repo ?? null,
+    repoSource: config.repoSource,
+    branch: config.branch,
+    dataPath: config.dataPath,
+    onVercel: config.isVercel,
+    vercelEnv: process.env.VERCEL_ENV ?? null,
+    missing: config.missing,
+    matchingEnvKeys,
   };
 }
 
@@ -85,9 +111,9 @@ function parseData(raw: string): DataFile {
   }
 }
 
-function githubHeaders(): Record<string, string> {
+function githubHeaders(config: StoreConfig): Record<string, string> {
   return {
-    Authorization: `Bearer ${GITHUB_TOKEN}`,
+    Authorization: `Bearer ${config.token}`,
     Accept: "application/vnd.github+json",
     "X-GitHub-Api-Version": "2022-11-28",
     "Content-Type": "application/json",
@@ -95,9 +121,9 @@ function githubHeaders(): Record<string, string> {
   };
 }
 
-function contentsUrl(): string {
-  const encoded = DATA_PATH.split("/").map(encodeURIComponent).join("/");
-  return `https://api.github.com/repos/${GITHUB_REPO}/contents/${encoded}`;
+function contentsUrl(config: StoreConfig): string {
+  const encoded = config.dataPath.split("/").map(encodeURIComponent).join("/");
+  return `https://api.github.com/repos/${config.repo}/contents/${encoded}`;
 }
 
 interface GithubRead {
@@ -105,22 +131,25 @@ interface GithubRead {
   sha?: string;
 }
 
-async function readGithub(): Promise<GithubRead> {
-  const response = await fetch(`${contentsUrl()}?ref=${encodeURIComponent(GITHUB_BRANCH)}`, {
-    headers: githubHeaders(),
-    cache: "no-store",
-  });
+async function readGithub(config: StoreConfig): Promise<GithubRead> {
+  const response = await fetch(
+    `${contentsUrl(config)}?ref=${encodeURIComponent(config.branch)}`,
+    {
+      headers: githubHeaders(config),
+      cache: "no-store",
+    },
+  );
 
   if (response.status === 404) {
     // The data file may simply not exist yet. Distinguish that from a wrong
     // repository, a missing branch, or a token without access.
-    const repoCheck = await fetch(`https://api.github.com/repos/${GITHUB_REPO}`, {
-      headers: githubHeaders(),
+    const repoCheck = await fetch(`https://api.github.com/repos/${config.repo}`, {
+      headers: githubHeaders(config),
       cache: "no-store",
     });
     if (repoCheck.status === 404) {
       throw new Error(
-        `GitHub repository "${GITHUB_REPO}" was not found, or GITHUB_TOKEN has no access to it. Check GITHUB_REPO and the token's repository access.`,
+        `GitHub repository "${config.repo}" was not found, or GITHUB_TOKEN has no access to it. Check GITHUB_REPO and the token's repository access.`,
       );
     }
     if (repoCheck.status === 401) {
@@ -134,12 +163,12 @@ async function readGithub(): Promise<GithubRead> {
     }
 
     const branchCheck = await fetch(
-      `https://api.github.com/repos/${GITHUB_REPO}/branches/${encodeURIComponent(GITHUB_BRANCH)}`,
-      { headers: githubHeaders(), cache: "no-store" },
+      `https://api.github.com/repos/${config.repo}/branches/${encodeURIComponent(config.branch)}`,
+      { headers: githubHeaders(config), cache: "no-store" },
     );
     if (branchCheck.status === 404) {
       throw new Error(
-        `Branch "${GITHUB_BRANCH}" was not found in "${GITHUB_REPO}". Create an initial commit in that branch (for example add data/bookings.json) or change GITHUB_BRANCH.`,
+        `Branch "${config.branch}" was not found in "${config.repo}". Create an initial commit in that branch (for example add data/bookings.json) or change GITHUB_BRANCH.`,
       );
     }
     if (!branchCheck.ok) {
@@ -158,7 +187,7 @@ async function readGithub(): Promise<GithubRead> {
   if (response.status === 403) {
     const detail = await response.text();
     throw new Error(
-      `GitHub access forbidden (403). Ensure GITHUB_TOKEN has "Contents: Read and write" permission on "${GITHUB_REPO}". ${detail.slice(0, 200)}`,
+      `GitHub access forbidden (403). Ensure GITHUB_TOKEN has "Contents: Read and write" permission on "${config.repo}". ${detail.slice(0, 200)}`,
     );
   }
   if (!response.ok) {
@@ -186,25 +215,23 @@ async function readGithub(): Promise<GithubRead> {
 
 async function readLocal(): Promise<DataFile> {
   try {
-    return parseData(await readFile(LOCAL_PATH, "utf8"));
+    return parseData(await readFile(localPath(), "utf8"));
   } catch {
     return emptyData();
   }
 }
 
 export async function readData(): Promise<DataFile> {
-  if (useGithub) return (await readGithub()).data;
-  assertLocalAllowed();
+  const config = getConfig();
+  if (config.useGithub) return (await readGithub(config)).data;
+  if (config.isVercel) throw new Error(configError(config));
   return readLocal();
 }
 
-export function storageMode(): "github" | "local" {
-  return useGithub ? "github" : "local";
-}
-
 async function writeLocal(data: DataFile): Promise<void> {
-  await mkdir(path.dirname(LOCAL_PATH), { recursive: true });
-  await writeFile(LOCAL_PATH, `${JSON.stringify(data, null, 2)}\n`, "utf8");
+  const target = localPath();
+  await mkdir(path.dirname(target), { recursive: true });
+  await writeFile(target, `${JSON.stringify(data, null, 2)}\n`, "utf8");
 }
 
 function encodeContent(data: DataFile): string {
@@ -222,8 +249,10 @@ export async function updateData(
   mutator: (data: DataFile) => DataFile,
   message: string,
 ): Promise<DataFile> {
-  if (!useGithub) {
-    assertLocalAllowed();
+  const config = getConfig();
+
+  if (!config.useGithub) {
+    if (config.isVercel) throw new Error(configError(config));
     const current = await readLocal();
     const next = mutator(current);
     if (next !== current) await writeLocal(next);
@@ -234,20 +263,20 @@ export async function updateData(
   let lastError = "Unknown error";
 
   for (let attempt = 0; attempt < maxAttempts; attempt++) {
-    const { data, sha } = await readGithub();
+    const { data, sha } = await readGithub(config);
     const next = mutator(data);
     if (next === data) return data;
 
     const body: Record<string, string> = {
       message,
       content: encodeContent(next),
-      branch: GITHUB_BRANCH,
+      branch: config.branch,
     };
     if (sha) body.sha = sha;
 
-    const response = await fetch(contentsUrl(), {
+    const response = await fetch(contentsUrl(config), {
       method: "PUT",
-      headers: githubHeaders(),
+      headers: githubHeaders(config),
       body: JSON.stringify(body),
       cache: "no-store",
     });
