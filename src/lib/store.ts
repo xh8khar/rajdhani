@@ -4,6 +4,7 @@ import type { DataFile } from "./types";
 
 interface StoreConfig {
   token?: string;
+  tokenSource: string | null;
   repo?: string;
   branch: string;
   dataPath: string;
@@ -23,13 +24,55 @@ function normalizeRepo(value: string | undefined): string | undefined {
   return cleaned || undefined;
 }
 
+function cleanToken(value: string | undefined): string | undefined {
+  if (!value) return undefined;
+  const cleaned = value.trim().replace(/^["']|["']$/g, "");
+  return cleaned || undefined;
+}
+
+const TOKEN_PREFIX = /^(ghp_|gho_|ghu_|ghs_|ghr_|github_pat_)/;
+
+const TOKEN_ALIASES = [
+  "GITHUB_KEY",
+  "GH_TOKEN",
+  "GH_PAT",
+  "GITHUB_PAT",
+  "GITHUB_API_TOKEN",
+  "GITHUB_ACCESS_TOKEN",
+  "GITHUB_SECRET",
+  "GITHUB_TOKEN_KEY",
+];
+
+function detectToken(): { token?: string; source: string | null } {
+  const direct = cleanToken(process.env.GITHUB_TOKEN);
+  if (direct) return { token: direct, source: "GITHUB_TOKEN" };
+
+  // Accept a token stored under any variable name, identified by its shape.
+  for (const [key, raw] of Object.entries(process.env)) {
+    const value = cleanToken(raw);
+    if (value && TOKEN_PREFIX.test(value)) {
+      return { token: value, source: key };
+    }
+  }
+
+  // Common alternative names for the token variable.
+  for (const key of TOKEN_ALIASES) {
+    const value = cleanToken(process.env[key]);
+    if (value) return { token: value, source: key };
+  }
+
+  return { source: null };
+}
+
 /**
  * Reads the environment on every call (never cached at module load) so that
  * runtime environment variables are always honoured.
  */
 export function getConfig(): StoreConfig {
-  const token = process.env.GITHUB_TOKEN?.trim() || undefined;
-  const envRepo = normalizeRepo(process.env.GITHUB_REPO);
+  const { token, source: tokenSource } = detectToken();
+  const envRepo =
+    normalizeRepo(process.env.GITHUB_REPO) ||
+    normalizeRepo(process.env.GITHUB_REPOSITORY);
 
   const vercelOwner = process.env.VERCEL_GIT_REPO_OWNER;
   const vercelSlug = process.env.VERCEL_GIT_REPO_SLUG;
@@ -50,6 +93,7 @@ export function getConfig(): StoreConfig {
 
   return {
     token,
+    tokenSource,
     repo,
     branch,
     dataPath,
@@ -74,12 +118,13 @@ export function storageMode(): "github" | "local" {
 export function storageInfo() {
   const config = getConfig();
   const matchingEnvKeys = Object.keys(process.env)
-    .filter((key) => /github|token|repo/i.test(key))
+    .filter((key) => /(github|token|repo|key|secret|(^|_)pat($|_))/i.test(key))
     .sort();
 
   return {
     storage: config.useGithub ? "github" : "local",
     hasToken: Boolean(config.token),
+    tokenSource: config.tokenSource,
     hasRepo: Boolean(config.repo),
     repo: config.repo ?? null,
     repoSource: config.repoSource,
