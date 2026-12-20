@@ -70,11 +70,20 @@ export default function Dashboard({ hotelName }: DashboardProps) {
         fetch("/api/bookings", { cache: "no-store" }),
         fetch("/api/rooms", { cache: "no-store" }),
       ]);
-      if (!bookingsResponse.ok || !roomsResponse.ok) {
-        throw new Error("Failed to load hotel data.");
+      const bookingsJson = await bookingsResponse.json().catch(() => ({}));
+      const roomsJson = await roomsResponse.json().catch(() => ({}));
+      if (!bookingsResponse.ok) {
+        throw new Error(
+          (bookingsJson as { error?: string }).error ||
+            `Failed to load hotel data (${bookingsResponse.status}).`,
+        );
       }
-      const bookingsJson = await bookingsResponse.json();
-      const roomsJson = await roomsResponse.json();
+      if (!roomsResponse.ok) {
+        throw new Error(
+          (roomsJson as { error?: string }).error ||
+            `Failed to load room status (${roomsResponse.status}).`,
+        );
+      }
       setBookings((bookingsJson.bookings ?? []) as Booking[]);
       setRooms((roomsJson.rooms ?? []) as RoomInfo[]);
       setStorage(bookingsJson.storage ?? null);

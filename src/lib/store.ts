@@ -64,7 +64,56 @@ async function readGithub(): Promise<GithubRead> {
     cache: "no-store",
   });
 
-  if (response.status === 404) return { data: emptyData() };
+  if (response.status === 404) {
+    // The data file may simply not exist yet. Distinguish that from a wrong
+    // repository, a missing branch, or a token without access.
+    const repoCheck = await fetch(`https://api.github.com/repos/${GITHUB_REPO}`, {
+      headers: githubHeaders(),
+      cache: "no-store",
+    });
+    if (repoCheck.status === 404) {
+      throw new Error(
+        `GitHub repository "${GITHUB_REPO}" was not found, or GITHUB_TOKEN has no access to it. Check GITHUB_REPO and the token's repository access.`,
+      );
+    }
+    if (repoCheck.status === 401) {
+      throw new Error("GitHub authentication failed (401). Check GITHUB_TOKEN.");
+    }
+    if (!repoCheck.ok) {
+      const detail = await repoCheck.text();
+      throw new Error(
+        `GitHub repo check failed (${repoCheck.status}): ${detail.slice(0, 300)}`,
+      );
+    }
+
+    const branchCheck = await fetch(
+      `https://api.github.com/repos/${GITHUB_REPO}/branches/${encodeURIComponent(GITHUB_BRANCH)}`,
+      { headers: githubHeaders(), cache: "no-store" },
+    );
+    if (branchCheck.status === 404) {
+      throw new Error(
+        `Branch "${GITHUB_BRANCH}" was not found in "${GITHUB_REPO}". Create an initial commit in that branch (for example add data/bookings.json) or change GITHUB_BRANCH.`,
+      );
+    }
+    if (!branchCheck.ok) {
+      const detail = await branchCheck.text();
+      throw new Error(
+        `GitHub branch check failed (${branchCheck.status}): ${detail.slice(0, 300)}`,
+      );
+    }
+
+    return { data: emptyData() };
+  }
+
+  if (response.status === 401) {
+    throw new Error("GitHub authentication failed (401). Check GITHUB_TOKEN.");
+  }
+  if (response.status === 403) {
+    const detail = await response.text();
+    throw new Error(
+      `GitHub access forbidden (403). Ensure GITHUB_TOKEN has "Contents: Read and write" permission on "${GITHUB_REPO}". ${detail.slice(0, 200)}`,
+    );
+  }
   if (!response.ok) {
     const detail = await response.text();
     throw new Error(`GitHub read failed (${response.status}): ${detail.slice(0, 300)}`);
