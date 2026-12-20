@@ -106,7 +106,7 @@ export function getConfig(): StoreConfig {
 
 function configError(config: StoreConfig): string {
   const detail = config.missing.length > 0 ? ` Missing: ${config.missing.join(", ")}.` : "";
-  return `Storage is not configured.${detail} Add GITHUB_TOKEN and GITHUB_REPO (and optionally GITHUB_BRANCH, DATA_PATH) in your Vercel project's Environment Variables (Production), then redeploy.`;
+  return `Storage is not configured.${detail} Add GITHUB_TOKEN and GITHUB_REPO (and optionally GITHUB_BRANCH, DATA_PATH) in your Vercel project's Environment Variables (Production), then redeploy. Open /api/health for diagnostics.`;
 }
 
 const localPath = () => path.join(process.cwd(), "data", "bookings.json");
@@ -132,8 +132,12 @@ export function storageInfo() {
     dataPath: config.dataPath,
     onVercel: config.isVercel,
     vercelEnv: process.env.VERCEL_ENV ?? null,
+    commitSha: process.env.VERCEL_GIT_COMMIT_SHA ?? null,
+    commitRef: process.env.VERCEL_GIT_COMMIT_REF ?? null,
+    deploymentUrl: process.env.VERCEL_URL ?? null,
     missing: config.missing,
     matchingEnvKeys,
+    allEnvKeys: Object.keys(process.env).sort(),
   };
 }
 
