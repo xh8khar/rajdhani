@@ -10,10 +10,10 @@
       "relation": "Father",
       "companion": "Suraj Pradhan",
       "checkInTime": "2026-12-21T13:11:00.000Z",
-      "checkOutTime": "2026-12-21T13:13:04.687Z",
+      "checkOutTime": "2026-12-21T13:13:00.000Z",
       "status": "checked-out",
       "createdAt": "2026-12-21T13:12:18.392Z",
-      "updatedAt": "2026-12-21T13:13:04.687Z",
+      "updatedAt": "2026-12-21T13:20:50.285Z",
       "history": [
         {
           "at": "2026-12-21T13:12:18.392Z",
@@ -35,9 +35,25 @@
               "to": "2026-12-21T13:13:04.687Z"
             }
           ]
+        },
+        {
+          "at": "2026-12-21T13:20:50.285Z",
+          "action": "updated",
+          "changes": [
+            {
+              "field": "roomCharge",
+              "from": "0",
+              "to": "900"
+            },
+            {
+              "field": "checkOutTime",
+              "from": "2026-12-21T13:13:04.687Z",
+              "to": "2026-12-21T13:13:00.000Z"
+            }
+          ]
         }
       ],
-      "roomCharge": 0
+      "roomCharge": 900
     },
     {
       "id": "a38258be-6c48-40f8-824c-2e3077bd6aec",
