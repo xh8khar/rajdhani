@@ -121,10 +121,10 @@
       "companion": "hjjh",
       "roomCharge": 900,
       "checkInTime": "2026-12-21T14:33:00.000Z",
-      "checkOutTime": "2026-12-21T14:34:00.000Z",
-      "status": "checked-in",
+      "checkOutTime": "2026-12-21T14:34:36.859Z",
+      "status": "checked-out",
       "createdAt": "2026-12-21T14:33:51.411Z",
-      "updatedAt": "2026-12-21T14:34:23.537Z",
+      "updatedAt": "2026-12-21T14:34:36.859Z",
       "history": [
         {
           "at": "2026-12-21T14:33:51.411Z",
@@ -144,6 +144,22 @@
               "field": "checkOutTime",
               "from": null,
               "to": "2026-12-21T14:34:00.000Z"
+            }
+          ]
+        },
+        {
+          "at": "2026-12-21T14:34:36.859Z",
+          "action": "checked-out",
+          "changes": [
+            {
+              "field": "status",
+              "from": "checked-in",
+              "to": "checked-out"
+            },
+            {
+              "field": "checkOutTime",
+              "from": "2026-12-21T14:34:00.000Z",
+              "to": "2026-12-21T14:34:36.859Z"
             }
           ]
         }
