@@ -37,6 +37,28 @@
           ]
         }
       ]
+    },
+    {
+      "id": "a38258be-6c48-40f8-824c-2e3077bd6aec",
+      "roomNumber": "102",
+      "customerName": "Test1",
+      "idNumber": "67098000",
+      "phoneNumber": "09068332943",
+      "address": "Maebashi, Kitashirotamachi, 427-3",
+      "relation": "Mother",
+      "companion": "Mina Singh",
+      "checkInTime": "2026-12-21T13:14:00.000Z",
+      "checkOutTime": null,
+      "status": "checked-in",
+      "createdAt": "2026-12-21T13:14:31.558Z",
+      "updatedAt": "2026-12-21T13:14:31.558Z",
+      "history": [
+        {
+          "at": "2026-12-21T13:14:31.558Z",
+          "action": "created",
+          "note": "Checked in to room 102"
+        }
+      ]
     }
   ]
 }
