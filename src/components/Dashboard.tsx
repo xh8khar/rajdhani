@@ -124,7 +124,6 @@ export default function Dashboard({ hotelName }: DashboardProps) {
     const incomeToday = bookings
       .filter((booking) => dateKey(booking.checkInTime) === today)
       .reduce((sum, booking) => sum + (Number(booking.roomCharge) || 0), 0);
-
     return [
       {
         label: "Total Rooms",
@@ -170,6 +169,22 @@ export default function Dashboard({ hotelName }: DashboardProps) {
       },
     ];
   }, [bookings, rooms]);
+
+  const occupancy = useMemo(() => {
+    const occupied = rooms.filter((room) => room.occupied).length;
+    return rooms.length > 0 ? Math.round((occupied / rooms.length) * 100) : 0;
+  }, [rooms]);
+
+  const todayLabel = useMemo(
+    () =>
+      new Date().toLocaleDateString(undefined, {
+        weekday: "short",
+        month: "short",
+        day: "numeric",
+        year: "numeric",
+      }),
+    [],
+  );
 
   const filteredBookings = useMemo(() => {
     const query = search.trim().toLowerCase();
@@ -263,26 +278,27 @@ export default function Dashboard({ hotelName }: DashboardProps) {
 
   return (
     <div className="min-h-screen">
-      <header className="sticky top-0 z-30 border-b border-slate-200 bg-white/85 backdrop-blur">
-        <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-3 sm:px-6">
-          <div className="flex items-center gap-3">
-            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-indigo-600 text-white shadow-sm">
-              <IconBuilding width={22} height={22} />
+      <header className="sticky top-0 z-30 border-b border-slate-200/80 bg-white/85 shadow-sm backdrop-blur-md">
+        <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-3 py-2.5 sm:px-6 sm:py-3">
+          <div className="flex min-w-0 items-center gap-2.5 sm:gap-3">
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-indigo-500 to-indigo-700 text-white shadow-sm sm:h-10 sm:w-10">
+              <IconBuilding width={20} height={20} />
             </span>
-            <div>
-              <h1 className="text-base font-bold leading-tight text-slate-900 sm:text-lg">
+            <div className="min-w-0">
+              <h1 className="truncate text-sm font-bold leading-tight tracking-tight text-slate-900 sm:text-lg">
                 {hotelName}
               </h1>
-              <p className="text-xs text-slate-500">
-                Front Desk · Check-in / Check-out
+              <p className="truncate text-[11px] text-slate-500 sm:text-xs">
+                {todayLabel}
+                <span className="hidden sm:inline"> · Front Desk</span>
               </p>
             </div>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex shrink-0 items-center gap-2">
             <button
               type="button"
               onClick={() => load(true)}
-              className="rounded-lg border border-slate-200 bg-white p-2 text-slate-600 transition hover:bg-slate-50"
+              className="rounded-lg border border-slate-200 bg-white p-2 text-slate-600 shadow-sm transition hover:bg-slate-50 hover:text-slate-900"
               aria-label="Refresh data"
               title="Refresh"
             >
@@ -295,7 +311,7 @@ export default function Dashboard({ hotelName }: DashboardProps) {
             <button
               type="button"
               onClick={() => setFormOpen(true)}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-indigo-600 px-3 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-indigo-500 sm:px-4"
+              className="inline-flex items-center gap-1.5 rounded-lg bg-indigo-600 px-2.5 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-indigo-500 active:scale-[0.98] sm:px-4"
             >
               <IconPlus width={18} height={18} />
               <span className="hidden sm:inline">New Check-In</span>
@@ -305,19 +321,19 @@ export default function Dashboard({ hotelName }: DashboardProps) {
         </div>
       </header>
 
-      <main className="mx-auto max-w-7xl space-y-6 px-4 py-6 sm:px-6">
+      <main className="mx-auto max-w-7xl space-y-4 px-3 py-4 sm:space-y-6 sm:px-6 sm:py-6">
         {error ? (
-          <div className="flex items-start gap-2 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">
+          <div className="flex items-start gap-2 rounded-xl border border-rose-200 bg-rose-50 px-3 py-2.5 text-sm text-rose-700 shadow-sm sm:px-4 sm:py-3">
             <IconAlert className="mt-0.5 shrink-0" width={18} height={18} />
-            <div>
+            <div className="min-w-0">
               <p className="font-semibold">Could not load data</p>
-              <p className="mt-0.5">{error}</p>
+              <p className="mt-0.5 break-words text-xs sm:text-sm">{error}</p>
             </div>
           </div>
         ) : null}
 
         {loading ? (
-          <div className="flex flex-col items-center justify-center gap-3 rounded-2xl border border-slate-200 bg-white py-20">
+          <div className="flex flex-col items-center justify-center gap-3 rounded-2xl border border-slate-200 bg-white py-20 shadow-sm">
             <span className="h-8 w-8 animate-spin rounded-full border-2 border-slate-200 border-t-indigo-600" />
             <p className="text-sm text-slate-500">Loading hotel data…</p>
           </div>
@@ -326,17 +342,21 @@ export default function Dashboard({ hotelName }: DashboardProps) {
             <StatsCards stats={stats} />
 
             <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
-              <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-                <div>
-                  <h2 className="text-sm font-semibold text-slate-900">
-                    Room Availability
-                  </h2>
-                  <p className="text-xs text-slate-500">
-                    Live status of every room. Click a room to filter its
-                    bookings.
+              <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                <div className="min-w-0">
+                  <div className="flex items-center gap-2">
+                    <h2 className="text-sm font-semibold text-slate-900">
+                      Room Availability
+                    </h2>
+                    <span className="rounded-full bg-indigo-50 px-2 py-0.5 text-[11px] font-semibold text-indigo-700 ring-1 ring-indigo-100">
+                      {occupancy}% occupied
+                    </span>
+                  </div>
+                  <p className="mt-0.5 text-xs text-slate-500">
+                    Live status of every room. Tap a room to filter its bookings.
                   </p>
                 </div>
-                <div className="flex items-center gap-3 text-xs text-slate-500">
+                <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-slate-500">
                   <span className="inline-flex items-center gap-1.5">
                     <span className="h-2 w-2 rounded-full bg-emerald-500" />
                     Available
@@ -351,6 +371,12 @@ export default function Dashboard({ hotelName }: DashboardProps) {
                   </span>
                 </div>
               </div>
+              <div className="mb-4 h-1.5 w-full overflow-hidden rounded-full bg-slate-100">
+                <div
+                  className="h-full rounded-full bg-gradient-to-r from-indigo-500 to-indigo-600 transition-all duration-500"
+                  style={{ width: `${occupancy}%` }}
+                />
+              </div>
               <RoomGrid rooms={rooms} onSelectRoom={handleSelectRoom} />
             </section>
 
@@ -358,18 +384,20 @@ export default function Dashboard({ hotelName }: DashboardProps) {
               ref={tableRef}
               className="scroll-mt-20 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5"
             >
-              <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
-                <div>
-                  <h2 className="text-sm font-semibold text-slate-900">
-                    Bookings
-                  </h2>
-                  <p className="text-xs text-slate-500">
-                    Date-wise records. Data is only added or modified — never
-                    deleted.
-                  </p>
+              <div className="mb-4 flex flex-col gap-3">
+                <div className="flex flex-wrap items-end justify-between gap-3">
+                  <div>
+                    <h2 className="text-sm font-semibold text-slate-900">
+                      Bookings
+                    </h2>
+                    <p className="mt-0.5 text-xs text-slate-500">
+                      Date-wise records. Data is only added or modified — never
+                      deleted.
+                    </p>
+                  </div>
                 </div>
-                <div className="flex flex-wrap items-center gap-2">
-                  <div className="relative">
+                <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
+                  <div className="relative w-full sm:w-64">
                     <IconSearch
                       width={16}
                       height={16}
@@ -379,35 +407,37 @@ export default function Dashboard({ hotelName }: DashboardProps) {
                       value={search}
                       onChange={(event) => setSearch(event.target.value)}
                       placeholder="Search guest, room, phone…"
-                      className="w-52 rounded-lg border border-slate-300 bg-white py-1.5 pl-8 pr-3 text-sm outline-none transition placeholder:text-slate-400 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 sm:w-60"
+                      className="w-full rounded-lg border border-slate-300 bg-white py-2 pl-8 pr-3 text-sm outline-none transition placeholder:text-slate-400 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 sm:py-1.5"
                     />
                   </div>
-                  <input
-                    type="date"
-                    value={dateFilter}
-                    onChange={(event) => setDateFilter(event.target.value)}
-                    aria-label="Filter by check-in date"
-                    className="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-sm outline-none transition focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20"
-                  />
-                  <select
-                    value={statusFilter}
-                    onChange={(event) =>
-                      setStatusFilter(event.target.value as StatusFilter)
-                    }
-                    aria-label="Filter by status"
-                    className="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-sm outline-none transition focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20"
-                  >
-                    <option value="all">All status</option>
-                    <option value="checked-in">Stayed In</option>
-                    <option value="checked-out">Checked Out</option>
-                  </select>
+                  <div className="grid grid-cols-2 gap-2 sm:flex sm:items-center">
+                    <input
+                      type="date"
+                      value={dateFilter}
+                      onChange={(event) => setDateFilter(event.target.value)}
+                      aria-label="Filter by check-in date"
+                      className="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-2 text-sm outline-none transition focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 sm:w-auto sm:py-1.5"
+                    />
+                    <select
+                      value={statusFilter}
+                      onChange={(event) =>
+                        setStatusFilter(event.target.value as StatusFilter)
+                      }
+                      aria-label="Filter by status"
+                      className="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-2 text-sm outline-none transition focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 sm:w-auto sm:py-1.5"
+                    >
+                      <option value="all">All status</option>
+                      <option value="checked-in">Stayed In</option>
+                      <option value="checked-out">Checked Out</option>
+                    </select>
+                  </div>
                   {hasFilters ? (
                     <button
                       type="button"
                       onClick={clearFilters}
-                      className="rounded-lg px-2 py-1.5 text-sm font-medium text-indigo-600 transition hover:bg-indigo-50"
+                      className="self-start rounded-lg px-2 py-1.5 text-sm font-medium text-indigo-600 transition hover:bg-indigo-50 sm:self-auto"
                     >
-                      Clear
+                      Clear filters
                     </button>
                   ) : null}
                 </div>

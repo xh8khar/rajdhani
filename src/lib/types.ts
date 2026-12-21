@@ -42,6 +42,7 @@ export interface RoomInfo {
   occupied: boolean;
   overdue: boolean;
   guestName: string | null;
+  companion: string | null;
   checkInTime: string | null;
   checkOutTime: string | null;
 }

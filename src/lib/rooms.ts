@@ -30,6 +30,7 @@ export function buildRooms(bookings: Booking[]): RoomInfo[] {
       occupied: Boolean(active),
       overdue: active ? isOverdue(active) : false,
       guestName: active?.customerName ?? null,
+      companion: active?.companion ?? null,
       checkInTime: active?.checkInTime ?? null,
       checkOutTime: active?.checkOutTime ?? null,
     };

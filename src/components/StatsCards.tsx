@@ -20,22 +20,22 @@ const TONES: Record<StatTone, string> = {
 
 export default function StatsCards({ stats }: { stats: Stat[] }) {
   return (
-    <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-4">
+    <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 sm:gap-3 lg:grid-cols-4 xl:grid-cols-4 2xl:grid-cols-7">
       {stats.map((stat) => (
         <div
           key={stat.label}
-          className="flex items-center gap-3 rounded-xl border border-slate-200 bg-white p-4 shadow-sm"
+          className="flex items-center gap-3 rounded-xl border border-slate-200 bg-white p-3 shadow-sm transition-shadow hover:shadow-md sm:p-4"
         >
           <span
-            className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-lg ring-1 ${TONES[stat.tone]}`}
+            className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg ring-1 sm:h-10 sm:w-10 ${TONES[stat.tone]}`}
           >
             {stat.icon}
           </span>
           <div className="min-w-0">
-            <p className="text-2xl font-bold leading-tight text-slate-900">
+            <p className="break-words text-lg font-bold leading-tight tracking-tight text-slate-900 sm:text-xl xl:text-2xl">
               {stat.value}
             </p>
-            <p className="truncate text-xs font-medium text-slate-500">
+            <p className="truncate text-[11px] font-medium text-slate-500 sm:text-xs">
               {stat.label}
             </p>
           </div>
