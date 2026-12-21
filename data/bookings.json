@@ -48,15 +48,31 @@
       "relation": "Mother",
       "companion": "Mina Singh",
       "checkInTime": "2026-12-21T13:14:00.000Z",
-      "checkOutTime": null,
-      "status": "checked-in",
+      "checkOutTime": "2026-12-21T13:16:10.541Z",
+      "status": "checked-out",
       "createdAt": "2026-12-21T13:14:31.558Z",
-      "updatedAt": "2026-12-21T13:14:31.558Z",
+      "updatedAt": "2026-12-21T13:16:10.541Z",
       "history": [
         {
           "at": "2026-12-21T13:14:31.558Z",
           "action": "created",
           "note": "Checked in to room 102"
+        },
+        {
+          "at": "2026-12-21T13:16:10.541Z",
+          "action": "checked-out",
+          "changes": [
+            {
+              "field": "status",
+              "from": "checked-in",
+              "to": "checked-out"
+            },
+            {
+              "field": "checkOutTime",
+              "from": null,
+              "to": "2026-12-21T13:16:10.541Z"
+            }
+          ]
         }
       ]
     }
