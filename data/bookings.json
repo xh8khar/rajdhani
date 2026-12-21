@@ -119,17 +119,33 @@
       "address": "Maebashi, Kitashirotamachi, 427-3",
       "relation": "lol",
       "companion": "hjjh",
-      "roomCharge": 0,
+      "roomCharge": 900,
       "checkInTime": "2026-12-21T14:33:00.000Z",
-      "checkOutTime": null,
+      "checkOutTime": "2026-12-21T14:34:00.000Z",
       "status": "checked-in",
       "createdAt": "2026-12-21T14:33:51.411Z",
-      "updatedAt": "2026-12-21T14:33:51.411Z",
+      "updatedAt": "2026-12-21T14:34:23.537Z",
       "history": [
         {
           "at": "2026-12-21T14:33:51.411Z",
           "action": "created",
           "note": "Checked in to room 108"
+        },
+        {
+          "at": "2026-12-21T14:34:23.537Z",
+          "action": "updated",
+          "changes": [
+            {
+              "field": "roomCharge",
+              "from": "0",
+              "to": "900"
+            },
+            {
+              "field": "checkOutTime",
+              "from": null,
+              "to": "2026-12-21T14:34:00.000Z"
+            }
+          ]
         }
       ]
     }
