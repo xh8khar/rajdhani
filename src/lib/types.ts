@@ -24,6 +24,7 @@ export interface Booking {
   address: string;
   relation: string;
   companion: string;
+  roomCharge: number;
   checkInTime: string;
   checkOutTime: string | null;
   status: BookingStatus;

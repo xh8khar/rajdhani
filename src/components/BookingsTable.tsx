@@ -1,7 +1,7 @@
 "use client";
 
 import type { Booking } from "@/lib/types";
-import { formatDateTime, isOverdue } from "@/lib/utils";
+import { formatCurrency, formatDateTime, isOverdue } from "@/lib/utils";
 import { IconBed, IconEdit, IconLogout } from "./icons";
 
 interface BookingsTableProps {
@@ -31,7 +31,7 @@ export default function BookingsTable({
 
   return (
     <div className="thin-scroll overflow-x-auto">
-      <table className="w-full min-w-[1000px] text-left text-sm">
+      <table className="w-full min-w-[1120px] text-left text-sm">
         <thead>
           <tr className="border-b border-slate-200 text-[11px] uppercase tracking-wide text-slate-500">
             <th className="px-3 py-2.5 font-semibold">Room</th>
@@ -39,6 +39,7 @@ export default function BookingsTable({
             <th className="px-3 py-2.5 font-semibold">Relation</th>
             <th className="px-3 py-2.5 font-semibold">ID Number</th>
             <th className="px-3 py-2.5 font-semibold">Phone</th>
+            <th className="px-3 py-2.5 font-semibold">Room Charge</th>
             <th className="px-3 py-2.5 font-semibold">Check-In</th>
             <th className="px-3 py-2.5 font-semibold">Check-Out</th>
             <th className="px-3 py-2.5 font-semibold">Status</th>
@@ -64,7 +65,7 @@ export default function BookingsTable({
                   </p>
                   {booking.companion ? (
                     <p className="mt-0.5 max-w-[180px] truncate text-xs text-slate-500">
-                      with {booking.companion}
+                      Companion: {booking.companion}
                     </p>
                   ) : null}
                 </td>
@@ -74,6 +75,9 @@ export default function BookingsTable({
                 <td className="px-3 py-3 text-slate-600">{booking.idNumber}</td>
                 <td className="px-3 py-3 text-slate-600">
                   {booking.phoneNumber}
+                </td>
+                <td className="px-3 py-3 font-medium text-slate-700">
+                  {formatCurrency(booking.roomCharge)}
                 </td>
                 <td className="px-3 py-3 text-slate-600">
                   {formatDateTime(booking.checkInTime)}

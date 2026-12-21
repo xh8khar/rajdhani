@@ -2,7 +2,7 @@
 
 import { useEffect, useState, type ChangeEvent, type FormEvent } from "react";
 import type { Booking, BookingMutationResult, BookingStatus } from "@/lib/types";
-import { errorMessage, formatDateTime, toInputValue } from "@/lib/utils";
+import { errorMessage, formatCurrency, formatDateTime, toInputValue } from "@/lib/utils";
 import Modal from "./Modal";
 import { Field, inputClass } from "./form";
 import { IconAlert } from "./icons";
@@ -15,6 +15,7 @@ interface FormState {
   relation: string;
   address: string;
   companion: string;
+  roomCharge: string;
   checkInTime: string;
   checkOutTime: string;
   status: BookingStatus;
@@ -29,6 +30,7 @@ function fromBooking(booking: Booking): FormState {
     relation: booking.relation,
     address: booking.address,
     companion: booking.companion,
+    roomCharge: booking.roomCharge ? String(booking.roomCharge) : "",
     checkInTime: toInputValue(booking.checkInTime),
     checkOutTime: toInputValue(booking.checkOutTime),
     status: booking.status,
@@ -43,6 +45,7 @@ const FIELD_LABELS: Record<string, string> = {
   address: "Address",
   relation: "Relation",
   companion: "Companion",
+  roomCharge: "Room Charge",
   checkInTime: "Check-in",
   checkOutTime: "Check-out",
   status: "Status",
@@ -51,8 +54,9 @@ const FIELD_LABELS: Record<string, string> = {
 const DATE_FIELDS = new Set(["checkInTime", "checkOutTime"]);
 
 function displayValue(field: string, value: string | null): string {
-  if (!value) return "—";
+  if (!value) return field === "roomCharge" ? formatCurrency(0) : "—";
   if (DATE_FIELDS.has(field)) return formatDateTime(value);
+  if (field === "roomCharge") return formatCurrency(Number(value));
   return value;
 }
 
@@ -182,24 +186,47 @@ export default function EditBookingModal({
         ) : null}
 
         <div className="grid gap-4 sm:grid-cols-2">
-          <Field label="Room Number" htmlFor="edit-roomNumber" required>
-            <input
-              id="edit-roomNumber"
-              value={form.roomNumber}
-              onChange={update("roomNumber")}
-              required
-              className={inputClass}
-            />
-          </Field>
-          <Field label="Customer Name" htmlFor="edit-customerName" required>
-            <input
-              id="edit-customerName"
-              value={form.customerName}
-              onChange={update("customerName")}
-              required
-              className={inputClass}
-            />
-          </Field>
+          <div className="space-y-4">
+            <Field label="Customer Name" htmlFor="edit-customerName" required>
+              <input
+                id="edit-customerName"
+                value={form.customerName}
+                onChange={update("customerName")}
+                required
+                className={inputClass}
+              />
+            </Field>
+            <Field label="Companion" htmlFor="edit-companion">
+              <input
+                id="edit-companion"
+                value={form.companion}
+                onChange={update("companion")}
+                className={inputClass}
+              />
+            </Field>
+          </div>
+
+          <div className="space-y-4">
+            <Field label="Room Number" htmlFor="edit-roomNumber" required>
+              <input
+                id="edit-roomNumber"
+                value={form.roomNumber}
+                onChange={update("roomNumber")}
+                required
+                className={inputClass}
+              />
+            </Field>
+            <Field label="Relation" htmlFor="edit-relation" required>
+              <input
+                id="edit-relation"
+                value={form.relation}
+                onChange={update("relation")}
+                required
+                className={inputClass}
+              />
+            </Field>
+          </div>
+
           <Field label="ID Number" htmlFor="edit-idNumber" required>
             <input
               id="edit-idNumber"
@@ -219,12 +246,15 @@ export default function EditBookingModal({
               className={inputClass}
             />
           </Field>
-          <Field label="Relation" htmlFor="edit-relation" required>
+          <Field label="Room Charge (Rs.)" htmlFor="edit-roomCharge">
             <input
-              id="edit-relation"
-              value={form.relation}
-              onChange={update("relation")}
-              required
+              id="edit-roomCharge"
+              type="number"
+              min="0"
+              step="0.01"
+              inputMode="decimal"
+              value={form.roomCharge}
+              onChange={update("roomCharge")}
               className={inputClass}
             />
           </Field>
@@ -266,15 +296,6 @@ export default function EditBookingModal({
             value={form.address}
             onChange={update("address")}
             rows={2}
-            className={inputClass}
-          />
-        </Field>
-
-        <Field label="Companion" htmlFor="edit-companion">
-          <input
-            id="edit-companion"
-            value={form.companion}
-            onChange={update("companion")}
             className={inputClass}
           />
         </Field>

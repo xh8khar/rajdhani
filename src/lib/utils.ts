@@ -61,6 +61,25 @@ export function asString(value: unknown): string {
   return typeof value === "string" ? value.trim() : "";
 }
 
+export function parseCharge(value: unknown): number {
+  const numeric =
+    typeof value === "number"
+      ? value
+      : typeof value === "string"
+        ? Number(value.replace(/,/g, "").trim())
+        : NaN;
+  if (!Number.isFinite(numeric) || numeric < 0) return 0;
+  return Math.round(numeric * 100) / 100;
+}
+
+export function formatCurrency(amount: number | null | undefined): string {
+  const value = typeof amount === "number" && Number.isFinite(amount) ? amount : 0;
+  return `Rs. ${value.toLocaleString(undefined, {
+    minimumFractionDigits: 0,
+    maximumFractionDigits: 2,
+  })}`;
+}
+
 export function normalizeDate(value: unknown): string | null {
   if (typeof value !== "string" || value.trim() === "") return null;
   const date = new Date(value);

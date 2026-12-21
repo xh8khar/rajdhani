@@ -158,6 +158,10 @@ function parseData(raw: string): DataFile {
       bookings: parsed.bookings.map((booking) => ({
         ...booking,
         relation: typeof booking.relation === "string" ? booking.relation : "",
+        roomCharge:
+          typeof booking.roomCharge === "number" && Number.isFinite(booking.roomCharge)
+            ? booking.roomCharge
+            : 0,
         history: Array.isArray(booking.history) ? booking.history : [],
       })),
     };

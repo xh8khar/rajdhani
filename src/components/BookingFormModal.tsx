@@ -15,6 +15,7 @@ interface FormState {
   relation: string;
   address: string;
   companion: string;
+  roomCharge: string;
   checkInTime: string;
   checkOutTime: string;
 }
@@ -28,6 +29,7 @@ function initialState(): FormState {
     relation: "",
     address: "",
     companion: "",
+    roomCharge: "",
     checkInTime: toInputValue(new Date().toISOString()),
     checkOutTime: "",
   };
@@ -155,39 +157,53 @@ export default function BookingFormModal({
             </datalist>
           </Field>
 
-          <Field label="Customer Name" htmlFor="customerName" required>
-            <input
-              id="customerName"
-              value={form.customerName}
-              onChange={update("customerName")}
-              required
-              placeholder="Full name"
-              className={inputClass}
-            />
-          </Field>
+          <div className="space-y-4">
+            <Field label="Customer Name" htmlFor="customerName" required>
+              <input
+                id="customerName"
+                value={form.customerName}
+                onChange={update("customerName")}
+                required
+                placeholder="Full name"
+                className={inputClass}
+              />
+            </Field>
 
-          <Field label="ID Number" htmlFor="idNumber" required>
-            <input
-              id="idNumber"
-              value={form.idNumber}
-              onChange={update("idNumber")}
-              required
-              placeholder="Citizenship / Passport / License"
-              className={inputClass}
-            />
-          </Field>
+            <Field label="Companion" htmlFor="companion">
+              <input
+                id="companion"
+                value={form.companion}
+                onChange={update("companion")}
+                placeholder="Names of accompanying guests (optional)"
+                className={inputClass}
+              />
+            </Field>
+          </div>
 
-          <Field label="Phone Number" htmlFor="phoneNumber" required>
-            <input
-              id="phoneNumber"
-              type="tel"
-              value={form.phoneNumber}
-              onChange={update("phoneNumber")}
-              required
-              placeholder="98XXXXXXXX"
-              className={inputClass}
-            />
-          </Field>
+          <div className="space-y-4">
+            <Field label="ID Number" htmlFor="idNumber" required>
+              <input
+                id="idNumber"
+                value={form.idNumber}
+                onChange={update("idNumber")}
+                required
+                placeholder="Citizenship / Passport / License"
+                className={inputClass}
+              />
+            </Field>
+
+            <Field label="Phone Number" htmlFor="phoneNumber" required>
+              <input
+                id="phoneNumber"
+                type="tel"
+                value={form.phoneNumber}
+                onChange={update("phoneNumber")}
+                required
+                placeholder="98XXXXXXXX"
+                className={inputClass}
+              />
+            </Field>
+          </div>
 
           <Field label="Relation" htmlFor="relation" required>
             <input
@@ -196,6 +212,24 @@ export default function BookingFormModal({
               onChange={update("relation")}
               required
               placeholder="e.g. Self, Father, Wife, Friend"
+              className={inputClass}
+            />
+          </Field>
+
+          <Field
+            label="Room Charge (Rs.)"
+            htmlFor="roomCharge"
+            hint="Amount charged for this stay. Used for daily income totals."
+          >
+            <input
+              id="roomCharge"
+              type="number"
+              min="0"
+              step="0.01"
+              inputMode="decimal"
+              value={form.roomCharge}
+              onChange={update("roomCharge")}
+              placeholder="e.g. 2500"
               className={inputClass}
             />
           </Field>
@@ -233,16 +267,6 @@ export default function BookingFormModal({
             onChange={update("address")}
             rows={2}
             placeholder="Permanent / current address"
-            className={inputClass}
-          />
-        </Field>
-
-        <Field label="Companion" htmlFor="companion">
-          <input
-            id="companion"
-            value={form.companion}
-            onChange={update("companion")}
-            placeholder="Names of accompanying guests (optional)"
             className={inputClass}
           />
         </Field>

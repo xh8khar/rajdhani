@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { Booking, BookingMutationResult, RoomInfo } from "@/lib/types";
-import { dateKey, errorMessage, todayKey } from "@/lib/utils";
+import { dateKey, errorMessage, formatCurrency, todayKey } from "@/lib/utils";
 import BookingFormModal from "./BookingFormModal";
 import BookingsTable from "./BookingsTable";
 import EditBookingModal from "./EditBookingModal";
@@ -121,6 +121,9 @@ export default function Dashboard({ hotelName }: DashboardProps) {
         booking.status === "checked-out" &&
         dateKey(booking.checkOutTime) === today,
     ).length;
+    const incomeToday = bookings
+      .filter((booking) => dateKey(booking.checkInTime) === today)
+      .reduce((sum, booking) => sum + (Number(booking.roomCharge) || 0), 0);
 
     return [
       {
@@ -158,6 +161,12 @@ export default function Dashboard({ hotelName }: DashboardProps) {
         value: overdue,
         icon: <IconAlert width={20} height={20} />,
         tone: "amber",
+      },
+      {
+        label: "Today's Income",
+        value: formatCurrency(incomeToday),
+        icon: <IconBuilding width={20} height={20} />,
+        tone: "emerald",
       },
     ];
   }, [bookings, rooms]);

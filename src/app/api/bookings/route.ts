@@ -4,7 +4,7 @@ import { ApiError } from "@/lib/errors";
 import { activeBookingForRoom, buildRooms } from "@/lib/rooms";
 import { readData, storageMode, updateData } from "@/lib/store";
 import type { Booking, HistoryEntry } from "@/lib/types";
-import { asString, dateKey, errorMessage, normalizeDate } from "@/lib/utils";
+import { asString, dateKey, errorMessage, normalizeDate, parseCharge } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
@@ -44,6 +44,7 @@ export async function POST(request: NextRequest) {
     const address = asString(body.address);
     const relation = asString(body.relation);
     const companion = asString(body.companion);
+    const roomCharge = parseCharge(body.roomCharge);
     const checkInTime = normalizeDate(body.checkInTime);
     const checkOutTime = normalizeDate(body.checkOutTime);
 
@@ -74,6 +75,7 @@ export async function POST(request: NextRequest) {
       address,
       relation,
       companion,
+      roomCharge,
       checkInTime,
       checkOutTime,
       status,

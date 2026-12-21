@@ -3,7 +3,7 @@ import { ApiError } from "@/lib/errors";
 import { buildRooms } from "@/lib/rooms";
 import { readData, updateData } from "@/lib/store";
 import type { Booking, HistoryAction, HistoryChange } from "@/lib/types";
-import { asString, errorMessage, normalizeDate } from "@/lib/utils";
+import { asString, errorMessage, normalizeDate, parseCharge } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
@@ -74,6 +74,16 @@ export async function PATCH(
             pushChange(field, current[field], value);
             patch[field] = value;
           }
+        }
+
+        if ("roomCharge" in body) {
+          const value = parseCharge(body.roomCharge);
+          pushChange(
+            "roomCharge",
+            String(current.roomCharge ?? 0),
+            String(value),
+          );
+          patch.roomCharge = value;
         }
 
         if ("checkInTime" in body) {
