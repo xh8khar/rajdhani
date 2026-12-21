@@ -36,7 +36,8 @@
             }
           ]
         }
-      ]
+      ],
+      "roomCharge": 0
     },
     {
       "id": "a38258be-6c48-40f8-824c-2e3077bd6aec",
@@ -48,10 +49,10 @@
       "relation": "Mother",
       "companion": "Mina Singh",
       "checkInTime": "2026-12-21T13:14:00.000Z",
-      "checkOutTime": "2026-12-21T13:16:10.541Z",
+      "checkOutTime": "2026-12-21T13:16:00.000Z",
       "status": "checked-out",
       "createdAt": "2026-12-21T13:14:31.558Z",
-      "updatedAt": "2026-12-21T13:16:10.541Z",
+      "updatedAt": "2026-12-21T13:20:33.465Z",
       "history": [
         {
           "at": "2026-12-21T13:14:31.558Z",
@@ -73,8 +74,25 @@
               "to": "2026-12-21T13:16:10.541Z"
             }
           ]
+        },
+        {
+          "at": "2026-12-21T13:20:33.465Z",
+          "action": "updated",
+          "changes": [
+            {
+              "field": "roomCharge",
+              "from": "0",
+              "to": "800"
+            },
+            {
+              "field": "checkOutTime",
+              "from": "2026-12-21T13:16:10.541Z",
+              "to": "2026-12-21T13:16:00.000Z"
+            }
+          ]
         }
-      ]
+      ],
+      "roomCharge": 800
     }
   ]
 }
