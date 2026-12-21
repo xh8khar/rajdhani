@@ -26,11 +26,16 @@ function normalizeRepo(value: string | undefined): string | undefined {
 
 function cleanToken(value: string | undefined): string | undefined {
   if (!value) return undefined;
-  const cleaned = value.trim().replace(/^["']|["']$/g, "");
+  const cleaned = value
+    .trim()
+    .replace(/^["'`]|["'`]$/g, "")
+    .replace(/^bearer\s+/i, "")
+    .replace(/^token\s+/i, "")
+    .trim();
   return cleaned || undefined;
 }
 
-const TOKEN_PREFIX = /^(ghp_|gho_|ghu_|ghs_|ghr_|github_pat_)/;
+const TOKEN_PREFIX = /(ghp_|gho_|ghu_|ghs_|ghr_|github_pat_)/;
 
 const TOKEN_ALIASES = [
   "GITHUB_KEY",
@@ -50,8 +55,9 @@ function detectToken(): { token?: string; source: string | null } {
   // Accept a token stored under any variable name, identified by its shape.
   for (const [key, raw] of Object.entries(process.env)) {
     const value = cleanToken(raw);
-    if (value && TOKEN_PREFIX.test(value)) {
-      return { token: value, source: key };
+    const match = value?.match(TOKEN_PREFIX);
+    if (value && match && match.index !== undefined) {
+      return { token: value.slice(match.index).trim(), source: key };
     }
   }
 
